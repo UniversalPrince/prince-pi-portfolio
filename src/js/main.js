@@ -208,7 +208,6 @@
     f.title = `${title} on YouTube`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin';
     player.replaceChildren(f);
     $('#song').textContent = title; $('#artist').textContent = artist;
-    $('#songlink').href = 'https://music.youtube.com/' + (list ? 'playlist?list=' + list : 'watch?v=' + id);
     mark(SONGS.indexOf(s)); $('.songbox').scrollTop = 0;
   }
   function openRadio() {

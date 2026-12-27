@@ -148,13 +148,13 @@ test('playlists play on the site, and the π song replaces them', async ({ page 
 test('the opening sound can be changed and is remembered', async ({ page }) => {
   await enter(page);
   await page.getByRole('button', { name: 'Pick a song' }).click();
-  await page.getByLabel('When the site opens, play').selectOption('Heat Waves');
+  await page.getByLabel('Background sound when the site opens').selectOption('Heat Waves');
   await enter(page);
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /mRD0-GxqHVo/);
   await expect(page.locator('#songs')).toHaveClass('mini');
   await expect(page.locator('#sound')).toHaveText('sound');
   await page.getByRole('button', { name: 'Songs', exact: true }).click();
-  await page.getByLabel('When the site opens, play').selectOption('nothing');
+  await page.getByLabel('Background sound when the site opens').selectOption('nothing');
   await enter(page);
   await expect(page.locator('#player iframe')).toHaveCount(0);
   await expect(page.locator('#sound')).toHaveText('sound');
