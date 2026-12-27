@@ -16,7 +16,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Look for secrets in the whole history
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --no-banner
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
