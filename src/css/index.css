@@ -83,8 +83,25 @@ img{height:auto}
 #trail span{position:absolute;left:0;top:0;opacity:0;font-family:'Inter Tight','Helvetica Neue',Arial,sans-serif;font-weight:800;letter-spacing:-.045em;line-height:1}
 #notes span{padding:2px 1px}#notes .now{background:#ff4a10;color:#231f20}
 dialog{margin:0;border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;color:#231f20}dialog:not([open]){display:none!important}dialog::backdrop{background:none}
-html:has(dialog[open]),html:has(.menu.open){overflow:hidden}
+html:has(dialog[open]:not(.mini)),html:has(.menu.open){overflow:hidden}
+#songs{display:grid;place-items:center;padding:20px;box-sizing:border-box;background:rgba(18,13,14,.72)}
+.songbox{width:100%;max-width:980px;max-height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#231f20 #f4eee6;background:#f4eee6;color:#231f20;border:8px solid #ff4a10;border-radius:30px;box-sizing:border-box}
+.bar{display:flex;align-items:center;gap:8px;padding:14px 14px 14px 24px;border-bottom:3px solid #231f20}
+.bar h2,#song{margin:0;font-family:'Inter Tight','Helvetica Neue',Arial,sans-serif;font-weight:800;letter-spacing:-.045em}
+.bar h2{margin-right:auto;font-size:32px;line-height:1}
+.bar button{min-height:46px;padding:0 20px;border-radius:23px;background:#231f20;color:#f4eee6;font-weight:700;font-size:17px}
+.deck{background:#231f20;color:#f4eee6;padding:22px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;min-width:0}
+#player{aspect-ratio:16/9;min-height:200px;background:#ff4a10;color:#231f20;display:grid;place-items:center;text-align:center;font:700 18px/1.5 'Courier Prime',monospace}
 #player iframe{width:100%;height:100%;border:0;display:block}
+#song{font-size:clamp(30px,3.4vw,46px);line-height:.98}#artist{margin:10px 0 0;font-size:18px}
+#opening{min-height:48px;padding:0 14px;border:0;border-radius:14px;background:#f4eee6;color:#231f20;font:700 17px 'Bricolage Grotesque',system-ui,sans-serif}
+#songlink{align-self:flex-start;display:flex;align-items:center;min-height:48px;color:#ffb469;font-weight:700;font-size:17px}
+#songlist{padding:10px}
+/* the same window, shrunk into the corner so the video keeps running; YouTube asks for at least 200px */
+#songs.mini{inset:auto 16px 16px auto;position:fixed;z-index:40;width:310px;height:auto;padding:0;background:none}
+.mini .songbox{border-width:5px;border-radius:22px;overflow:hidden}.mini .two{grid-template-columns:minmax(0,1fr)}
+.mini .bar{padding:8px;justify-content:flex-end;border:0}.mini h2,.mini .onlybig,.mini #artist,#songs:not(.mini) .onlymini{display:none!important}
+.mini .bar button{flex:1;min-height:44px}.mini .deck{padding:0;gap:0}.mini #player{aspect-ratio:auto;height:200px}.mini #song{padding:10px 14px 12px;font-size:20px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #songlist button{width:100%;min-height:50px;padding:6px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left}
 #songlist button[aria-pressed=true]{background:#ffc52e}#songlist b{font-size:18px}#songlist span{font-size:16px;text-align:right}
 @media (scripting:none){#intro{display:none}}

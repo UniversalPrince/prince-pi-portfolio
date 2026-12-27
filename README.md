@@ -19,6 +19,7 @@ npm test
 | 30-second page | `src/quick.html` |
 | Resume | replace `src/Prince_Raj_Resume.pdf` and its picture `src/img/resume.webp` |
 | Songs in the radio | the `SONGS` list at the top of `src/js/main.js` |
+| Opening sound for everyone | the `OPENING` line at the top of `src/js/main.js` |
 | Security headers | `vercel.json` |
 
 ## Put it online (free)

@@ -102,7 +102,7 @@ test('photo wall switches between the four sides', async ({ page }) => {
   await expect(page.locator('[data-panel]:visible')).toHaveCount(1);
 });
 
-test('YouTube loads only after a song is picked, and closing stops it', async ({ page }) => {
+test('YouTube loads only after a song is picked, and it keeps playing after the window closes', async ({ page }) => {
   const calls = [];
   page.on('request', (r) => new URL(r.url()).hostname !== 'localhost' && calls.push(r.url()));
   await enter(page);
@@ -112,8 +112,44 @@ test('YouTube loads only after a song is picked, and closing stops it', async ({
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/7wtfhZwyrcc\?/);
   await expect(page.locator('#song')).toHaveText('Believer');
   await expect(page.locator('#sound')).toHaveText('sound'); // the π song makes room
+  const player = () => page.frame({ url: /youtube-nocookie/ });
+  await player().evaluate(() => { window.started = true; });
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('#songs')).toHaveClass('mini');
+  await expect(page.locator('#player iframe')).toBeInViewport();
+  await page.getByRole('button', { name: 'Songs', exact: true }).click(); // back to the big window
   await page.keyboard.press('Escape');
+  await expect(page.locator('#songs')).toHaveClass('mini');
+  expect(await player().evaluate(() => window.started)).toBe(true); // never reloaded
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.locator('#player iframe')).toHaveCount(0);
+  await expect(page.locator('#songs')).toBeHidden();
+});
+
+test('playlists play on the site, and the π song replaces them', async ({ page }) => {
+  await enter(page);
+  await page.getByRole('link', { name: 'relax' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#player iframe')).toHaveAttribute('src', /list=PLUU-vHKDQklQTIY5SU24C1bkk6IMERI74&autoplay/);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.locator('#sound').click();
+  await expect(page.locator('#player iframe')).toHaveCount(0);
+  await expect(page.locator('#sound')).toHaveText('mute');
+});
+
+test('the opening sound can be changed and is remembered', async ({ page }) => {
+  await enter(page);
+  await page.getByRole('button', { name: 'Pick a song' }).click();
+  await page.getByLabel('When the site opens, play').selectOption('Heat Waves');
+  await enter(page);
+  await expect(page.locator('#player iframe')).toHaveAttribute('src', /mRD0-GxqHVo/);
+  await expect(page.locator('#songs')).toHaveClass('mini');
+  await expect(page.locator('#sound')).toHaveText('sound');
+  await page.getByRole('button', { name: 'Songs', exact: true }).click();
+  await page.getByLabel('When the site opens, play').selectOption('nothing');
+  await enter(page);
+  await expect(page.locator('#player iframe')).toHaveCount(0);
+  await expect(page.locator('#sound')).toHaveText('sound');
 });
 
 test('3-1-4 on the dot opens the hidden scene', async ({ page }) => {

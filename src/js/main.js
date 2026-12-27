@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   const PI = '3141592653589793238462643383279502884197169399375105820974944592';
-  // Title, artist, YouTube video id. The last row plays the whole playlist.
+  // What plays when someone taps to enter: 'pi', 'off', or a song title from the list below. Visitors can pick their own in the radio.
+  const OPENING = 'pi';
+  // Title, artist, YouTube video id. The last rows play a whole playlist.
   const SONGS = [
     ['Sadi Gali', 'Lehmber Hussainpuri', 'w_HaezV0DqI'],
     ['Agar Tum Saath Ho', 'Arijit Singh, Alka Yagnik', 'sK7riqg2mr4'],
@@ -13,7 +15,11 @@
     ['STAY', 'The Kid LAROI, Justin Bieber', 'kTJczUoc26U'],
     ['Namo Namo', 'Amit Trivedi', 'dx4Teh-nv3A'],
     ['Unstoppable', 'Sia', '0GEODMHnQDs'],
-    ['My whole playlist', 'best, 475 songs', 'videoseries?list=PLUU-vHKDQklRKPvUAUTQZI9il9Qp1KO2U'],
+    ['best', 'playlist, 475 songs', 'videoseries?list=PLUU-vHKDQklRKPvUAUTQZI9il9Qp1KO2U'],
+    ['mood dance', 'playlist', 'videoseries?list=PLUU-vHKDQklSMcv-vcwpg1XLNy56LOUH4'],
+    ['beats', 'playlist', 'videoseries?list=PLUU-vHKDQklSeLIfmNy9kemgLNm0Q3Da4'],
+    ['relax', 'playlist', 'videoseries?list=PLUU-vHKDQklQTIY5SU24C1bkk6IMERI74'],
+    ['the old box', 'playlist', 'videoseries?list=PLUU-vHKDQklTGQA1esuUGIKS1D2BFGYAc'],
   ];
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
   const root = $('#root'), hero = $('#top'), menu = $('#menu'), music = $('#music'), trail = $('#trail'), songs = $('#songs'), secret = $('#secret');
@@ -81,6 +87,7 @@
   function play() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    stopSong(); // one station at a time
     if (!ctx) {
       ctx = new AC(); out = ctx.createGain(); bus = ctx.createBiquadFilter(); echo = ctx.createGain();
       const d = ctx.createDelay(1), fb = ctx.createGain();
@@ -144,7 +151,8 @@
   let entered = false, taps = [], last = 0, tapTimer;
   function enter() {
     if (entered) return;
-    entered = true; play();
+    entered = true;
+    if (opening === 'pi') play(); else if (opening !== 'off') { playSong(SONGS.find((s) => s[0] === opening)); dock(); }
     const intro = $('#intro'), a = $('#introdot'), f = a.getBoundingClientRect(), t = $('#dot').getBoundingClientRect();
     hero.classList.add('go');
     if (still.matches) { intro.remove(); return; }
@@ -170,7 +178,7 @@
   }
   const acts = {
     enter, dot: tapDot, copy: copyMail, sound: () => (playing ? stop() : play()), menu: () => toggleMenu(!menu.classList.contains('open')),
-    songs: () => { stop(); songs.showModal(); }, close: (b) => b.closest('dialog').close(),
+    songs: openRadio, expand: openRadio, stopsong: stopSong, close: (b) => b.closest('dialog').close(),
   };
   $$('[data-act]').forEach((b) => b.addEventListener('click', () => acts[b.dataset.act](b)));
   $$('#menu a').forEach((a) => a.addEventListener('click', () => toggleMenu(false)));
@@ -182,23 +190,49 @@
   }));
 
   /* ---------- Prince's radio ---------- */
-  const player = $('#player'), blank = player.innerHTML;
-  SONGS.forEach(([title, artist, id]) => {
+  const player = $('#player'), select = $('#opening'), blank = player.innerHTML;
+  const rows = SONGS.map((s) => {
     const b = document.createElement('button'), t = document.createElement('b'), a = document.createElement('span');
-    b.type = 'button'; b.setAttribute('aria-pressed', 'false'); t.textContent = title; a.textContent = artist; b.append(t, a);
-    b.addEventListener('click', () => {
-      const list = id.split('list=')[1], f = document.createElement('iframe');
-      f.src = `https://www.youtube-nocookie.com/embed/${id}${list ? '&' : '?'}autoplay=1&playsinline=1&rel=0`;
-      f.title = `${title} on YouTube`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin';
-      player.replaceChildren(f);
-      $('#song').textContent = title; $('#artist').textContent = artist;
-      $('#songlink').href = 'https://music.youtube.com/' + (list ? 'playlist?list=' + list : 'watch?v=' + id);
-      $$('#songlist button').forEach((e) => e.setAttribute('aria-pressed', e === b));
-      if (innerWidth <= 760) songs.querySelector('.songbox').scrollTop = 0;
-    });
-    $('#songlist').append(b);
+    b.type = 'button'; b.setAttribute('aria-pressed', 'false'); t.textContent = s[0]; a.textContent = s[1]; b.append(t, a);
+    b.addEventListener('click', () => playSong(s));
+    return b;
   });
-  songs.addEventListener('close', () => { player.innerHTML = blank; $$('#songlist button').forEach((e) => e.setAttribute('aria-pressed', 'false')); }); // closing stops the song
+  $('#songlist').append(...rows);
+  const mark = (i) => rows.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+
+  function playSong(s) {
+    const [title, artist, id] = s, list = id.split('list=')[1], f = document.createElement('iframe');
+    stop();
+    f.src = `https://www.youtube-nocookie.com/embed/${id}${list ? '&' : '?'}autoplay=1&playsinline=1&rel=0`;
+    f.title = `${title} on YouTube`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.replaceChildren(f);
+    $('#song').textContent = title; $('#artist').textContent = artist;
+    $('#songlink').href = 'https://music.youtube.com/' + (list ? 'playlist?list=' + list : 'watch?v=' + id);
+    mark(SONGS.indexOf(s)); $('.songbox').scrollTop = 0;
+  }
+  function openRadio() {
+    stop(); songs.close(); songs.classList.remove('mini'); songs.showModal();
+  }
+  // The iframe never moves in the page, because moving it would restart the song.
+  function dock() { songs.classList.add('mini'); songs.show(); document.activeElement.blur(); }
+  function stopSong() {
+    if (!player.querySelector('iframe')) return;
+    player.innerHTML = blank; $('#song').textContent = "Prince's picks"; $('#artist').textContent = ''; mark(-1);
+    if (songs.matches('.mini')) songs.close();
+  }
+  songs.addEventListener('close', () => { if (!songs.open && player.querySelector('iframe')) dock(); });
+  $$('[data-list]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // still a normal link for a new tab
+    e.preventDefault(); openRadio(); playSong(SONGS.find((s) => a.href.endsWith(s[2].split('?')[1])));
+  }));
+
+  // The visitor's own opening sound is remembered in their browser only.
+  let saved;
+  try { saved = localStorage.getItem('opening'); } catch { /* storage is blocked: use the default */ }
+  const choices = [['pi', 'the digits of π'], ['off', 'nothing'], ...SONGS.map((s) => [s[0], s[0]])];
+  let opening = choices.some(([v]) => v === saved) ? saved : OPENING;
+  select.append(...choices.map(([v, label]) => new Option(label, v))); select.value = opening;
+  select.addEventListener('change', () => { opening = select.value; try { localStorage.setItem('opening', opening); } catch { /* works until the page closes */ } });
 
   addEventListener('resize', wake); still.addEventListener('change', wake);
   addEventListener('scroll', wake, { passive: true });
