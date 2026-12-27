@@ -38,6 +38,7 @@ To stop a broken change going live, protect `main` on GitHub (**Settings > Rules
 - Test the headers at securityheaders.com and the speed at pagespeed.web.dev.
 - Add the site to Google Search Console and submit `/sitemap.xml`.
 - Add a free uptime alert (UptimeRobot, for example).
+- Visitor counts: **Analytics > Enable** in the Vercel project, then redeploy once.
 - Turn on two-factor login for GitHub and Vercel. Those two accounts are the real keys to this site.
 
 ## Checks that run on every push

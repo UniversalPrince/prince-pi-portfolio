@@ -9,6 +9,9 @@ test.beforeEach(async ({ page }) => {
   page.problems = [];
   page.on('console', (m) => m.type() === 'error' && page.problems.push(m.text()));
   page.on('pageerror', (e) => page.problems.push(String(e)));
+  // Vercel adds the analytics script on the live site only; the stand-in sends a page view, so a security rule that blocks it fails the tests.
+  await page.route('**/_vercel/insights/script.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "fetch('/_vercel/insights/view', { method: 'POST' })" }));
+  await page.route('**/_vercel/insights/view', (r) => r.fulfill({ body: 'ok' }));
   await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'player' }));
 });
 test.afterEach(({ page }) => { expect(page.problems).toEqual([]); });
@@ -46,7 +49,7 @@ test('every internal link, image and #section exists', async ({ page, request })
   for (const path of [...PAGES, '/404']) {
     await page.goto(path);
     const { files, hashes } = await page.evaluate(() => ({
-      files: [...document.querySelectorAll('a[href^="/"], img, link[href^="/"], script[src]')].map((e) => new URL(e.href || e.src, location).pathname),
+      files: [...document.querySelectorAll('a[href^="/"], img, link[href^="/"], script[src]:not([src^="/_vercel"])')].map((e) => new URL(e.href || e.src, location).pathname),
       hashes: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)),
     }));
     expect(hashes).toEqual([]);
