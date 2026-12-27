@@ -117,7 +117,7 @@ test('YouTube loads only after a song is picked, and it keeps playing after the 
   await expect(page.locator('#sound')).toHaveText('sound'); // the π song makes room
   const player = () => page.frame({ url: /youtube-nocookie/ });
   await player().evaluate(() => { window.started = true; });
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('#songs')).toHaveClass('mini');
   await expect(page.locator('#player iframe')).toBeInViewport();
   await page.getByRole('button', { name: 'Songs', exact: true }).click(); // back to the big window
@@ -135,11 +135,22 @@ test('playlists play on the site, and the π song replaces them', async ({ page 
   await expect(page).toHaveURL('/');
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /list=PLUU-vHKDQklQTIY5SU24C1bkk6IMERI74&autoplay/);
   for (const link of await page.locator('[data-list]').all()) { // every playlist on the page has a row in the radio
-    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
     await link.click();
     await expect(page.locator('#player iframe')).toHaveAttribute('src', new RegExp((await link.getAttribute('href')).split('list=')[1]));
   }
-  await page.getByRole('button', { name: 'Close' }).click();
+  // the last playlist is open: its own songs are listed, one tap plays it and the next ones follow
+  const first = page.locator('#songlist button:not(.back)').first();
+  await expect(page.locator('#songlist p')).toContainText('the old box: tap any song');
+  expect(await page.locator('#songlist button').count()).toBeGreaterThan(100);
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#song')).toHaveText(await first.textContent());
+  await expect(page.locator('#player iframe')).toHaveAttribute('src', /embed\/[\w-]{11}\?playlist=([\w-]{11},){49}[\w-]{11}&autoplay=1/);
+  expect((await new AxeBuilder({ page }).include('#songs').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole('button', { name: 'All songs and playlists' }).click();
+  await expect(page.locator('#songlist').getByRole('button', { name: 'Believer' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('#sound').click();
   await expect(page.locator('#player iframe')).toHaveCount(0);
   await expect(page.locator('#sound')).toHaveText('mute');

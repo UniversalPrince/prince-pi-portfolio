@@ -1,8 +1,6 @@
 name: refresh playlists
 on:
   workflow_dispatch: # the "Run workflow" button
-  push:
-    paths: [playlists.mjs]
 permissions:
   contents: write
 jobs:

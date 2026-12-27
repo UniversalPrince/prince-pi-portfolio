@@ -198,17 +198,45 @@
     b.addEventListener('click', () => playSong(s));
     return b;
   });
-  $('#songlist').append(...rows);
-  const mark = (i) => rows.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  const box = $('#songlist'), back = document.createElement('button');
+  back.type = 'button'; back.className = 'back'; back.textContent = '← All songs and playlists';
+  back.addEventListener('click', () => { showMain(); rows[0].focus(); });
+  const mark = (b) => $$('#songlist button').forEach((e) => e.setAttribute('aria-pressed', e === b));
+  let view = 0, songNames;
+  box.append(...rows);
+  function showMain() { view++; box.replaceChildren(...rows); box.scrollTop = 0; }
+  // A playlist opens as a list of its own songs; tapping one plays it, then the ones after it.
+  async function showPlaylist(s) {
+    const mine = ++view, note = document.createElement('p');
+    note.textContent = 'Getting the songs…'; note.setAttribute('role', 'status'); box.replaceChildren(back, note); box.scrollTop = 0;
+    try {
+      songNames ??= await (await fetch('/playlists.json')).json();
+      const list = songNames[s[2].split('list=')[1]];
+      if (mine !== view) return; // they moved on while it loaded
+      note.textContent = `${s[0]}: tap any song`;
+      box.append(...list.map(([, name], i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', 'false');
+        // YouTube takes the songs that follow as a list of ids; 50 keeps the address short
+        b.addEventListener('click', () => { load(`${list[i][0]}?playlist=${list.slice(i + 1, i + 51).map((x) => x[0]).join(',')}&`, name, `from my playlist "${s[0]}"`); mark(b); });
+        return b;
+      }));
+    } catch { if (mine === view) note.textContent = "Couldn't get the song names, but the playlist still plays."; }
+  }
 
   function playSong(s) {
-    const [title, artist, id] = s, list = id.split('list=')[1], f = document.createElement('iframe');
+    const [title, artist, id] = s;
+    load(id + (id.includes('?') ? '&' : '?'), title, artist);
+    if (id.includes('list=')) showPlaylist(s); else { showMain(); mark(rows[SONGS.indexOf(s)]); }
+  }
+  function load(address, title, artist) {
+    const f = document.createElement('iframe');
     stop();
-    f.src = `https://www.youtube-nocookie.com/embed/${id}${list ? '&' : '?'}autoplay=1&playsinline=1&rel=0`;
+    f.src = `https://www.youtube-nocookie.com/embed/${address}autoplay=1&playsinline=1&rel=0`;
     f.title = `${title} on YouTube`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin';
     player.replaceChildren(f);
     $('#song').textContent = title; $('#artist').textContent = artist;
-    mark(SONGS.indexOf(s)); $('.songbox').scrollTop = 0;
+    $('.songbox').scrollTop = 0;
   }
   function openRadio() {
     stop(); songs.close(); songs.classList.remove('mini'); songs.showModal();
@@ -217,7 +245,7 @@
   function dock() { songs.classList.add('mini'); songs.show(); document.activeElement.blur(); }
   function stopSong() {
     if (!player.querySelector('iframe')) return;
-    player.innerHTML = blank; $('#song').textContent = "Prince's picks"; $('#artist').textContent = ''; mark(-1);
+    player.innerHTML = blank; $('#song').textContent = "Prince's picks"; $('#artist').textContent = ''; showMain(); mark(null);
     if (songs.matches('.mini')) songs.close();
   }
   songs.addEventListener('close', () => { if (!songs.open && player.querySelector('iframe')) dock(); });

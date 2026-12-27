@@ -20,6 +20,7 @@ npm test
 | Resume | replace `src/Prince_Raj_Resume.pdf` and its picture `src/img/resume.webp` |
 | Songs in the radio | the `SONGS` list at the top of `src/js/main.js` |
 | Opening sound for everyone | the `OPENING` line at the top of `src/js/main.js` |
+| Songs inside the playlists | GitHub: **Actions > refresh playlists > Run workflow** (after you add songs on YouTube) |
 | Security headers | `vercel.json` |
 
 ## Put it online (free)
