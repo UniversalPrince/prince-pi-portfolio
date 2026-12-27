@@ -1,0 +1,7 @@
+# Prince Raj
+
+> Final-year B.Tech computer science (data science) student at Galgotias University, India, graduating in 2027. Looking for a first full-time role as a data analyst, SQL developer, junior data engineer or AI / software engineer.
+
+- [30-second version](__SITE__/quick): projects, skills, experience, education and contact in plain text
+- [Resume](__SITE__/resume) ([PDF](__SITE__/Prince_Raj_Resume.pdf))
+- [GitHub](https://github.com/UniversalPrince)

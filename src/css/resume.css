@@ -1,0 +1,6 @@
+body{margin:0;background:#0a3fcf}
+a{color:#0a3fcf}a:hover{color:#c93400}
+:focus-visible{outline:3px solid #ff4a10;outline-offset:3px}
+.blue{background-color:#0a3fcf;background-image:url(/img/plaster.webp);background-blend-mode:multiply}
+@media print{.noprint{display:none!important}.sheet{border:0!important;max-width:none!important}}
+img{height:auto}

@@ -1,0 +1,133 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const PAGES = ['/', '/quick', '/resume', '/privacy'];
+
+// Any console error, blocked resource or broken file fails the test that caused it.
+test.beforeEach(async ({ page }) => {
+  page.problems = [];
+  page.on('console', (m) => m.type() === 'error' && page.problems.push(m.text()));
+  page.on('pageerror', (e) => page.problems.push(String(e)));
+  await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'player' }));
+});
+test.afterEach(({ page }) => { expect(page.problems).toEqual([]); });
+
+const enter = async (page) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tap to enter' }).click({ position: { x: 60, y: 150 } });
+  await expect(page.locator('#intro')).toHaveCount(0);
+};
+
+for (const path of PAGES) {
+  test(`${path} loads, fits the screen and is accessible`, async ({ page }) => {
+    expect((await page.goto(path)).status()).toBe(200);
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // everything visible, so everything gets checked
+    if (path === '/') { await page.getByRole('button', { name: 'Tap to enter' }).click({ position: { x: 60, y: 150 } }); await expect(page.locator('#intro')).toHaveCount(0); }
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+  });
+}
+
+test('SEO basics are on every page', async ({ page }) => {
+  for (const path of PAGES) {
+    await page.goto(path);
+    expect((await page.title()).length).toBeLessThanOrEqual(65);
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /.{50,160}/);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new RegExp(`^http.*${path}$`));
+  }
+  await page.goto('/');
+  expect(JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph']).toHaveLength(2);
+});
+
+test('every internal link, image and #section exists', async ({ page, request }) => {
+  for (const path of [...PAGES, '/404']) {
+    await page.goto(path);
+    const { files, hashes } = await page.evaluate(() => ({
+      files: [...document.querySelectorAll('a[href^="/"], img, link[href^="/"], script[src]')].map((e) => new URL(e.href || e.src, location).pathname),
+      hashes: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.hash).filter((h) => !document.querySelector(h)),
+    }));
+    expect(hashes).toEqual([]);
+    for (const f of new Set(files)) expect((await request.get(f)).status(), f).toBe(200);
+  }
+  for (const f of ['/robots.txt', '/sitemap.xml', '/og.jpg', '/favicon.ico']) expect((await request.get(f)).status(), f).toBe(200);
+});
+
+test('unknown address shows the 404 page', async ({ page }) => {
+  expect((await page.goto('/nope')).status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('jumped the railing');
+  page.problems = page.problems.filter((p) => !p.includes('404')); // the browser logs the 404 itself
+});
+
+test('security headers are sent and private files are not', async ({ request }) => {
+  const h = (await request.get('/')).headers();
+  expect(h['content-security-policy']).toContain("script-src 'self';");
+  expect(h['x-content-type-options']).toBe('nosniff');
+  expect(h['x-frame-options']).toBe('DENY');
+  expect(h['strict-transport-security']).toContain('max-age=');
+  for (const f of ['/.env', '/.git/config', '/package.json', '/vercel.json', '/..%2fpackage.json']) expect((await request.get(f)).status(), f).toBe(404);
+});
+
+test('entering starts the song, and mute stops it', async ({ page }) => {
+  await enter(page);
+  await expect(page.locator('#sound')).toHaveText('mute');
+  await expect(page.locator('#notes .now')).toHaveCount(1);
+  await page.locator('#sound').click();
+  await expect(page.locator('#sound')).toHaveText('sound');
+  await expect(page.locator('#notes .now')).toHaveCount(0);
+});
+
+test('menu opens, jumps to a section and closes', async ({ page }) => {
+  await enter(page);
+  await page.getByRole('button', { name: 'index' }).click();
+  await page.locator('#menu').getByRole('link', { name: 'contact' }).click();
+  await expect(page.locator('#menu')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'prince007bgs@gmail.com' })).toBeInViewport();
+});
+
+test('resume is one click from the first screen and downloads', async ({ page }) => {
+  await enter(page);
+  await page.locator('#top').getByRole('link', { name: 'Resume' }).click();
+  await expect(page).toHaveURL(/\/resume$/);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download PDF' }).click()]);
+  expect(file.suggestedFilename()).toBe('Prince_Raj_Resume.pdf');
+});
+
+test('photo wall switches between the four sides', async ({ page }) => {
+  await enter(page);
+  await page.getByRole('button', { name: 'the shopkeeper' }).click();
+  await expect(page.getByText('Merge conflicts are fine.')).toBeVisible();
+  await expect(page.locator('[data-panel]:visible')).toHaveCount(1);
+});
+
+test('YouTube loads only after a song is picked, and closing stops it', async ({ page }) => {
+  const calls = [];
+  page.on('request', (r) => new URL(r.url()).hostname !== 'localhost' && calls.push(r.url()));
+  await enter(page);
+  await page.getByRole('button', { name: 'Pick a song' }).click();
+  expect(calls).toEqual([]);
+  await page.getByRole('button', { name: 'Believer' }).click();
+  await expect(page.locator('#player iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/7wtfhZwyrcc\?/);
+  await expect(page.locator('#song')).toHaveText('Believer');
+  await expect(page.locator('#sound')).toHaveText('sound'); // the π song makes room
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#player iframe')).toHaveCount(0);
+});
+
+test('3-1-4 on the dot opens the hidden scene', async ({ page }) => {
+  await enter(page);
+  const dot = page.locator('#dot');
+  for (const n of [3, 1, 4]) { for (let i = 0; i < n; i++) await dot.evaluate((e) => e.click()); await page.waitForTimeout(820); }
+  await expect(page.getByRole('heading', { name: "Director's cut" })).toBeVisible();
+  await page.getByRole('button', { name: 'Lights on' }).click();
+  await expect(page.locator('#secret')).toBeHidden();
+});
+
+test('nothing private or unfinished is in the files', () => {
+  const text = readdirSync('dist', { recursive: true }).filter((f) => /\.(html|js|css|txt|xml)$/.test(f)).map((f) => readFileSync(`dist/${f}`, 'utf8')).join('\n');
+  expect(text).not.toMatch(/__SITE__|\{\{|\[film|lorem ipsum/i);
+  expect(text).not.toMatch(/(?:\+91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b(?!\d)/); // Indian mobile numbers
+  expect(text).not.toMatch(/api[_-]?key|secret[_-]?key|BEGIN [A-Z ]*PRIVATE KEY|ghp_|sk-[a-z0-9]{20}/i);
+});
