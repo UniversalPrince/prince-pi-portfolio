@@ -16,6 +16,7 @@
     ['Namo Namo', 'Amit Trivedi', 'dx4Teh-nv3A'],
     ['Unstoppable', 'Sia', '0GEODMHnQDs'],
     ['best', 'playlist, 475 songs', 'videoseries?list=PLUU-vHKDQklRKPvUAUTQZI9il9Qp1KO2U'],
+    ['faster', 'playlist, 212 songs', 'videoseries?list=PLUU-vHKDQklRnOjqqEdzf4Pks3HZcw99S'],
     ['mood dance', 'playlist', 'videoseries?list=PLUU-vHKDQklSMcv-vcwpg1XLNy56LOUH4'],
     ['beats', 'playlist', 'videoseries?list=PLUU-vHKDQklSeLIfmNy9kemgLNm0Q3Da4'],
     ['relax', 'playlist', 'videoseries?list=PLUU-vHKDQklQTIY5SU24C1bkk6IMERI74'],

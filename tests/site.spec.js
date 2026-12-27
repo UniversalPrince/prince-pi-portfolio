@@ -131,6 +131,11 @@ test('playlists play on the site, and the π song replaces them', async ({ page 
   await page.getByRole('link', { name: 'relax' }).click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /list=PLUU-vHKDQklQTIY5SU24C1bkk6IMERI74&autoplay/);
+  for (const link of await page.locator('[data-list]').all()) { // every playlist on the page has a row in the radio
+    await page.getByRole('button', { name: 'Close' }).click();
+    await link.click();
+    await expect(page.locator('#player iframe')).toHaveAttribute('src', new RegExp((await link.getAttribute('href')).split('list=')[1]));
+  }
   await page.getByRole('button', { name: 'Close' }).click();
   await page.locator('#sound').click();
   await expect(page.locator('#player iframe')).toHaveCount(0);
