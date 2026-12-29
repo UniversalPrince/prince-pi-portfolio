@@ -110,6 +110,13 @@ html:has(dialog[open]:not(.mini)),html:has(.menu.open){overflow:hidden}
 #songlist button{width:100%;min-height:50px;padding:6px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left}
 #songlist button[aria-pressed=true]{background:#ffc52e}#songlist b{font-size:18px}#songlist span{font-size:16px;text-align:right}
 @media (scripting:none){#intro{display:none}}
+/* preloader: 3.14 starts cut into four strips, which close up (--x goes 1 to 0) as the first screen's pictures arrive */
+#intro{--x:1}.whole{visibility:hidden;animation:show 0s 6s forwards}.cut{animation:hide 0s 6s forwards,hum .5s ease-in-out infinite alternate;transition:transform .5s cubic-bezier(.3,1.5,.5,1);transform:translateX(calc(var(--x)*var(--d)))}
+.cut:nth-child(1){--d:-15vw;clip-path:inset(0 -50vw calc(50% + .17em) -50vw)}.cut:nth-child(2){--d:11vw;clip-path:inset(calc(50% - .175em) -50vw calc(50% - .005em) -50vw);animation-delay:6s,-.35s}
+.cut:nth-child(3){--d:-8vw;clip-path:inset(50% -50vw calc(50% - .185em) -50vw);animation-delay:6s,-.1s}.cut:nth-child(4){--d:17vw;clip-path:inset(calc(50% + .18em) -50vw 0 -50vw);animation-delay:6s,-.6s}
+#intro.ready .cut{animation:none}#intro.done .cut{visibility:hidden}#intro.done .whole{visibility:visible}
+@keyframes show{to{visibility:visible}}@keyframes hide{to{visibility:hidden}}@keyframes hum{from{translate:-.5vw 0}to{translate:.5vw 0}}
+@media (prefers-reduced-motion:reduce){.cut{display:none!important}.whole{visibility:visible}}
 /* notch: hangs from the top edge, grows on hover, focus or tap, and by itself for a moment when the music changes */
 .notch{position:absolute;top:0;left:50%;width:min(196px,44vw);transform:translateX(-50%);background:#231f20;color:#f4eee6;border-radius:0 0 28px 28px;box-sizing:border-box;padding:12px;filter:drop-shadow(0 0 1px rgba(244,238,230,.9));transition:width .5s cubic-bezier(.3,1.35,.5,1),box-shadow .5s}
 .notch::before,.notch::after{content:'';position:absolute;top:0;width:16px;height:16px;background:radial-gradient(circle at 0 100%,#0000 15.5px,#231f20 16px)}.notch::before{right:100%}.notch::after{left:100%;transform:scaleX(-1)}

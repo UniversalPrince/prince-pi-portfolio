@@ -165,9 +165,22 @@
 
   /* ---------- buttons ---------- */
   let entered = false, taps = [], last = 0, tapTimer;
+  // Preloader: waits for the first screen's pictures, but never less than 1 second or more than 4, and a tap skips it.
+  (async () => {
+    const intro = $('#intro'), say = $('#introsay'), pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    const waits = [...hero.querySelectorAll('img')].map((i) => i.decode().catch(() => {})).concat(pause(350), pause(700), pause(1000));
+    let got = 0;
+    waits.forEach((w) => w.then(() => {
+      if (intro.matches('.ready')) return;
+      got++; intro.style.setProperty('--x', 1 - got / waits.length); say.textContent = `loading ${Math.round(got / waits.length * 100)}%`;
+    }));
+    await Promise.race([Promise.all(waits), pause(4000)]);
+    intro.classList.add('ready'); intro.style.setProperty('--x', 0); say.textContent = 'tap to enter';
+    await pause(520); intro.classList.add('done');
+  })();
   function enter() {
     if (entered) return;
-    entered = true;
+    entered = true; $('#intro').classList.add('ready', 'done');
     if (opening === 'pi') play(); else if (opening !== 'off') { playSong(SONGS.find((s) => s[0] === opening)); dock(); }
     const intro = $('#intro'), a = $('#introdot'), f = a.getBoundingClientRect(), t = $('#dot').getBoundingClientRect();
     hero.classList.add('go');

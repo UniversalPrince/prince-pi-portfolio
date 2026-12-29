@@ -78,6 +78,17 @@ test('security headers are sent and private files are not', async ({ request }) 
   for (const f of ['/.env', '/.git/config', '/package.json', '/vercel.json', '/..%2fpackage.json']) expect((await request.get(f)).status(), f).toBe(404);
 });
 
+test('the preloader finishes by itself, and a broken picture cannot block it', async ({ page }) => {
+  await page.route('**/img/fan.webp', (r) => r.abort());
+  await page.goto('/');
+  await expect(page.locator('#introsay')).toHaveText(/loading/);
+  await expect(page.locator('#introsay')).toHaveText('tap to enter');
+  await expect(page.locator('#intro')).toHaveClass(/done/);
+  await expect(page.locator('.whole')).toBeVisible();
+  await expect(page.locator('.cut').first()).toBeHidden();
+  page.problems = page.problems.filter((p) => !p.includes('ERR_FAILED')); // the picture this test broke on purpose
+});
+
 test('entering starts the song, and mute stops it', async ({ page }) => {
   await enter(page);
   await expect(page.locator('#sound')).toHaveText('mute');
