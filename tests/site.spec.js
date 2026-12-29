@@ -22,6 +22,11 @@ const enter = async (page) => {
   await expect(page.locator('#intro')).toHaveCount(0);
 };
 
+const chooseMusic = async (page) => {
+  await page.locator('#nlabel').click();
+  await page.getByRole('button', { name: 'Choose music' }).click();
+};
+
 for (const path of PAGES) {
   test(`${path} loads, fits the screen and is accessible`, async ({ page }) => {
     expect((await page.goto(path)).status()).toBe(200);
@@ -119,12 +124,14 @@ test('YouTube loads only after a song is picked, and it keeps playing after the 
   await player().evaluate(() => { window.started = true; });
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('#songs')).toHaveClass('mini');
-  await expect(page.locator('#player iframe')).toBeInViewport();
-  await page.getByRole('button', { name: 'Songs', exact: true }).click(); // back to the big window
+  await expect(page.locator('#player iframe')).toBeInViewport({ ratio: 1 });
+  const box = await page.locator('#player iframe').boundingBox();
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(200); // YouTube's smallest allowed player
+  await chooseMusic(page); // back to the big window
   await page.keyboard.press('Escape');
   await expect(page.locator('#songs')).toHaveClass('mini');
   expect(await player().evaluate(() => window.started)).toBe(true); // never reloaded
-  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.locator('#sound').click();
   await expect(page.locator('#player iframe')).toHaveCount(0);
   await expect(page.locator('#songs')).toBeHidden();
 });
@@ -164,7 +171,7 @@ test('the opening sound can be changed and is remembered', async ({ page }) => {
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /mRD0-GxqHVo/);
   await expect(page.locator('#songs')).toHaveClass('mini');
   await expect(page.locator('#sound')).toHaveText('stop');
-  await page.getByRole('button', { name: 'Songs', exact: true }).click();
+  await chooseMusic(page);
   await page.getByLabel('Background sound when the site opens').selectOption('nothing');
   await enter(page);
   await expect(page.locator('#player iframe')).toHaveCount(0);

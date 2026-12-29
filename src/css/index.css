@@ -103,11 +103,10 @@ html:has(dialog[open]:not(.mini)),html:has(.menu.open){overflow:hidden}
 #songlist{padding:10px;box-sizing:border-box;max-height:min(68vh,620px);overflow:auto;scrollbar-width:thin;scrollbar-color:#231f20 #f4eee6}
 @media (max-width:760px){.songbox:has(.back) .onlybig:has(select){display:none!important}}
 #songlist p{margin:6px 16px 10px;font-size:17px;font-weight:700}#songlist .back{position:sticky;top:-10px;z-index:1;background:#ff9ec4;font-weight:700}
-/* the same window, shrunk into the corner so the video keeps running; YouTube asks for at least 200px */
-#songs.mini{inset:auto 16px 16px auto;position:fixed;z-index:40;width:310px;height:auto;padding:0;background:none}
-.mini .songbox{border-width:5px;border-radius:22px;overflow:hidden}.mini .two{grid-template-columns:minmax(0,1fr)}
-.mini .bar{padding:8px;justify-content:flex-end;border:0}.mini h2,.mini .onlybig,.mini #artist,#songs:not(.mini) .onlymini{display:none!important}
-.mini .bar button{flex:1;min-height:44px}.mini .deck{padding:0;gap:0}.mini #player{aspect-ratio:auto;height:200px}.mini #song{padding:10px 14px 12px;font-size:20px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the same window, shrunk to just the video so it keeps running; 200 by 200 is the smallest YouTube allows, and the notch has the controls */
+#songs.mini{inset:auto 16px 16px auto;position:fixed;z-index:40;width:210px;height:auto;padding:0;background:none}
+.mini .songbox{border-radius:22px;overflow:hidden}.mini .two{grid-template-columns:minmax(0,1fr)}.mini .deck{padding:0;gap:0}.mini #player{aspect-ratio:auto;height:200px}
+.mini .bar,.mini .onlybig,.mini [aria-live]{display:none!important}
 #songlist button{width:100%;min-height:50px;padding:6px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left}
 #songlist button[aria-pressed=true]{background:#ffc52e}#songlist b{font-size:18px}#songlist span{font-size:16px;text-align:right}
 @media (scripting:none){#intro{display:none}}

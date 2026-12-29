@@ -197,7 +197,7 @@
   }
   const acts = {
     enter, dot: tapDot, copy: copyMail, sound: () => (playing ? stop() : play()), hush: () => (player.querySelector('iframe') ? stopSong() : acts.sound()), notch: () => toggleNotch(!notch.classList.contains('open')), menu: () => toggleMenu(!menu.classList.contains('open')),
-    songs: openRadio, expand: openRadio, stopsong: stopSong, close: (b) => b.closest('dialog').close(),
+    songs: openRadio, close: (b) => b.closest('dialog').close(),
   };
   $$('[data-act]').forEach((b) => b.addEventListener('click', () => acts[b.dataset.act](b)));
   $$('#menu a').forEach((a) => a.addEventListener('click', () => toggleMenu(false)));
