@@ -114,7 +114,7 @@ test('YouTube loads only after a song is picked, and it keeps playing after the 
   await page.getByRole('button', { name: 'Believer' }).click();
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/7wtfhZwyrcc\?/);
   await expect(page.locator('#song')).toHaveText('Believer');
-  await expect(page.locator('#sound')).toHaveText('sound'); // the π song makes room
+  await expect(page.locator('#sound')).toHaveText('stop'); // the π song makes room
   const player = () => page.frame({ url: /youtube-nocookie/ });
   await player().evaluate(() => { window.started = true; });
   await page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -151,7 +151,7 @@ test('playlists play on the site, and the π song replaces them', async ({ page 
   await page.getByRole('button', { name: 'All songs and playlists' }).click();
   await expect(page.locator('#songlist').getByRole('button', { name: 'Believer' })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.locator('#sound').click();
+  await page.getByRole('button', { name: 'Play π' }).click();
   await expect(page.locator('#player iframe')).toHaveCount(0);
   await expect(page.locator('#sound')).toHaveText('mute');
 });
@@ -163,12 +163,33 @@ test('the opening sound can be changed and is remembered', async ({ page }) => {
   await enter(page);
   await expect(page.locator('#player iframe')).toHaveAttribute('src', /mRD0-GxqHVo/);
   await expect(page.locator('#songs')).toHaveClass('mini');
-  await expect(page.locator('#sound')).toHaveText('sound');
+  await expect(page.locator('#sound')).toHaveText('stop');
   await page.getByRole('button', { name: 'Songs', exact: true }).click();
   await page.getByLabel('Background sound when the site opens').selectOption('nothing');
   await enter(page);
   await expect(page.locator('#player iframe')).toHaveCount(0);
   await expect(page.locator('#sound')).toHaveText('sound');
+});
+
+test('the notch shows what is playing, opens on tap and stops the song', async ({ page }) => {
+  await enter(page);
+  await expect(page.locator('#ntitle')).toHaveText('The digits of π');
+  await page.locator('#nlabel').click();
+  await expect(page.locator('#nlabel')).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Choose music' }).click();
+  await page.getByRole('button', { name: 'Believer' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('#ntitle')).toHaveText('Believer');
+  await page.locator('#sound').click();
+  await expect(page.locator('#player iframe')).toHaveCount(0);
+  await expect(page.locator('#sound')).toHaveText('sound');
+});
+
+test('the footer is uncovered and usable at the end of the page', async ({ page }) => {
+  await enter(page);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByText('π never ends. this page does.')).toBeInViewport();
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Copy' }).click({ trial: true }); // fails if the page still covers it
 });
 
 test('3-1-4 on the dot opens the hidden scene', async ({ page }) => {

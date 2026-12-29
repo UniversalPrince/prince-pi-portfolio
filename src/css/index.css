@@ -39,9 +39,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .frame{width:72vw;height:min(66vh,620px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:#f4eee6;color:#231f20;flex:none}
 .cur{position:absolute;top:0;bottom:0;width:52%;z-index:3;background:repeating-linear-gradient(90deg,#7d0f22 0 2.2vw,#b61d35 3.6vw,#8f1428 5.4vw)}
 .live .cur{--o:clamp(0,calc((var(--p) - .3)/.22),1)}.cur{--o:.93}
-.menu{position:fixed;inset:0;z-index:45;overflow:auto;clip-path:circle(0 at calc(100% - 80px) 44px);visibility:hidden;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s linear .7s}
-.menu.open{clip-path:circle(150% at calc(100% - 80px) 44px);visibility:visible;transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
-.menu a{transition:translate .3s cubic-bezier(.2,1.7,.4,1)}.menu a:hover{translate:18px 0}
+/* the index button itself grows into the panel: main.js measures the button into --m */
+.menu{position:fixed;inset:0;z-index:45;overflow:auto;background-color:#ff9ec4;clip-path:inset(var(--m,20px 20px calc(100% - 66px) calc(100% - 120px)) round 23px);visibility:hidden;transition:clip-path .65s cubic-bezier(.7,0,.2,1),background-color .5s,visibility 0s linear .65s}
+.menu.open{clip-path:inset(0 round 0);background-color:#ffc52e;visibility:visible;transition:clip-path .65s cubic-bezier(.7,0,.2,1),background-color .5s .1s}
+.menu>div>*{opacity:0;transform:translateY(34px);transition:opacity .2s,transform .2s,translate .3s cubic-bezier(.2,1.7,.4,1)}
+.menu.open>div>*{opacity:1;transform:none;transition:opacity .4s,transform .6s cubic-bezier(.2,1.5,.4,1),translate .3s cubic-bezier(.2,1.7,.4,1);transition-delay:calc(.22s + var(--i,0)*.05s),calc(.22s + var(--i,0)*.05s),0s}
+.menu a:nth-of-type(2){--i:1}.menu a:nth-of-type(3){--i:2}.menu a:nth-of-type(4){--i:3}.menu a:nth-of-type(5){--i:4}.menu a:nth-of-type(6){--i:6}
+#indexbtn{transition:background-color .4s,color .4s}#indexbtn path{stroke:currentColor}#indexbtn[aria-expanded=true]{background:#231f20!important;color:#f4eee6}
+.menu a:hover{translate:18px 0}
 .px{translate:calc(var(--mx,0)*var(--k)*1px) calc(var(--my,0)*var(--k)*.5px)}
 .k1{--k:-14}.k2{--k:26}.k3{--k:44}
 .live .hero .title{translate:0 calc((var(--p) - .5)*52vh)}.live .hero .fig{translate:0 calc((var(--p) - .5)*24vh)}
@@ -106,3 +111,29 @@ html:has(dialog[open]:not(.mini)),html:has(.menu.open){overflow:hidden}
 #songlist button{width:100%;min-height:50px;padding:6px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left}
 #songlist button[aria-pressed=true]{background:#ffc52e}#songlist b{font-size:18px}#songlist span{font-size:16px;text-align:right}
 @media (scripting:none){#intro{display:none}}
+/* notch: hangs from the top edge, grows on hover, focus or tap, and by itself for a moment when the music changes */
+.notch{position:absolute;top:0;left:50%;width:min(196px,44vw);transform:translateX(-50%);background:#231f20;color:#f4eee6;border-radius:0 0 28px 28px;box-sizing:border-box;padding:12px;filter:drop-shadow(0 0 1px rgba(244,238,230,.9));transition:width .5s cubic-bezier(.3,1.35,.5,1),box-shadow .5s}
+.notch::before,.notch::after{content:'';position:absolute;top:0;width:16px;height:16px;background:radial-gradient(circle at 0 100%,#0000 15.5px,#231f20 16px)}.notch::before{right:100%}.notch::after{left:100%;transform:scaleX(-1)}
+.nrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#nlabel{display:flex;align-items:center;gap:9px;min-height:44px;flex:1;min-width:0;padding-left:8px}
+#digits{overflow:hidden;white-space:nowrap;font:16px 'Courier Prime',monospace}
+#sound{min-height:38px;padding:0 14px;border-radius:19px;background:#f4eee6;color:#231f20;font-weight:700;font-size:16px}
+.eq{display:flex;align-items:center;gap:3px;height:18px;flex:none}.eq i{width:3px;height:5px;border-radius:2px;background:#ff4a10;transition:height .3s}
+.notch.on .eq i{height:18px;animation:eq .7s ease-in-out infinite alternate}.eq i:nth-child(2){animation-delay:-.45s!important;background:#ffc52e}.eq i:nth-child(3){animation-delay:-.2s!important;background:#ff9ec4}
+@keyframes eq{from{transform:scaleY(.25)}}
+.npanel{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .45s cubic-bezier(.3,1,.4,1),opacity .25s,visibility 0s .4s}.npanel>div{overflow:hidden;min-height:0;padding:0 8px}
+#ntitle{margin:12px 0 0;font:800 26px/1.05 'Inter Tight','Helvetica Neue',Arial,sans-serif;letter-spacing:-.04em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#nsub{margin:6px 0 14px;font-size:16px;line-height:1.35}
+.npanel button{min-height:44px;margin-bottom:6px;padding:0 18px;border-radius:22px;background:#ff9ec4;color:#231f20;font-weight:700;font-size:16px}
+.notch.open,.notch.say,.notch:has(:focus-visible){width:min(340px,92vw);box-shadow:0 18px 50px rgba(18,13,14,.45)}
+.notch:is(.open,.say,:has(:focus-visible)) .npanel{grid-template-rows:1fr;visibility:visible;opacity:1;transition:grid-template-rows .5s cubic-bezier(.3,1,.4,1),opacity .3s .12s}
+@media (hover:hover){.notch:hover{width:min(340px,92vw);box-shadow:0 18px 50px rgba(18,13,14,.45)}.notch:hover .npanel{grid-template-rows:1fr;visibility:visible;opacity:1;transition:grid-template-rows .5s cubic-bezier(.3,1,.4,1),opacity .3s .12s}}
+@media (max-width:760px){nav>div:first-child>a{padding:0 6px!important}.notch:not(:is(.open,.say,:has(:focus-visible))){width:140px}.notch:not(:is(.open,.say,:has(:focus-visible))) #digits{display:none}}
+/* glowing edge: the bright part of the border turns to face the pointer; with no pointer it circles by itself */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.glow{--card:#f4eee6;--rest:#f4eee6;border:6px solid transparent!important;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from calc(var(--a) - 70deg),var(--rest),#ff9ec4 40deg,#ffc52e 70deg,#ff4a10 100deg,var(--rest) 140deg) border-box!important}
+.frame.glow{box-sizing:border-box}.songbox.glow{--rest:#ff4a10;border-width:8px!important;box-shadow:0 0 60px rgba(255,74,16,.4)}.mini .songbox.glow{border-width:5px!important}
+@media (hover:none){.live .glow{animation:turn 5s linear infinite}}@keyframes turn{to{--a:360deg}}
+/* curtain footer: the footer waits behind the last screen of the page and is uncovered as the page lifts */
+main{position:relative;z-index:1;background:#f4eee6;border-radius:0 0 36px 36px;box-shadow:0 24px 60px rgba(0,0,0,.55)}main>:last-child{border-radius:0 0 36px 36px;overflow:clip}
+.under{margin-top:-100vh}.under footer{position:sticky;top:0;min-height:100vh;box-sizing:border-box}.under::after{content:'';display:block;height:100vh}
+@media (prefers-reduced-motion:reduce){.under{margin-top:0}.under footer{position:static}.under::after{content:none}.menu,.menu *,.notch,.npanel{transition:none!important}.notch.on .eq i{animation:none}}
